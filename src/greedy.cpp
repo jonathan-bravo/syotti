@@ -37,7 +37,9 @@ int design_main(int argc, char** argv){
       ("r,randomize", "Randomize the processing order of the sequences in the greedy algorithm.", cxxopts::value<bool>()->default_value("false"))
       ("t,n-threads", "Maximum number of parallel threads. The program is not very well optimized for parallel processing, so don't expect much of a speedup here.", cxxopts::value<LL>()->default_value("1"))
       ("c,cutoff", "Stop the greedy algorithm after this fraction of positions is covered. For example: 0.99.", cxxopts::value<double>()->default_value("1"))
+      ("require-cutoff-for-every-sequence", "Stop only when EVERY input sequence has a fraction of bases covered definted by parameter --cutoff", cxxopts::value<bool>()->default_value("false"))
       ("g,seed-len", "The length of the seeds in the FM-index seed-and-extend approximate string search subroutine. A lower value will find more matches, but will be slower.", cxxopts::value<LL>()->default_value("20"))
+      ("overhang", "Each placed bait marks this many extra bases to the left and right as covered. For example, --overhang 500 causes a bait of length L to cover L+1000 bases in total, so sequences up to L+1000 bp long require only one bait.", cxxopts::value<LL>()->default_value("0"))
       ("h,help", "Print instructions.", cxxopts::value<bool>()->default_value("false"))
     ;
 
@@ -56,7 +58,9 @@ int design_main(int argc, char** argv){
     LL d = cli_params["d"].as<LL>();
     LL bait_length = cli_params["bait-len"].as<LL>();
     LL n_threads = cli_params["n-threads"].as<LL>();
+    LL overhang = cli_params["overhang"].as<LL>();
     double cutoff = cli_params["cutoff"].as<double>();
+    bool require_cutoff_for_every_sequence = cli_params["require-cutoff-for-every-sequence"].as<bool>();
     bool randomize = cli_params["randomize"].as<bool>();
 
     omp_set_num_threads(n_threads);
@@ -101,7 +105,7 @@ int design_main(int argc, char** argv){
     NeighborFunction NF;
     NF.init(&NCF, &seqs, d, bait_length);
     Greedy alg;
-    alg.init(&NF, &seqs, bait_length, d, g, randomize, cutoff);
+    alg.init(&NF, &seqs, bait_length, d, g, randomize, cutoff, require_cutoff_for_every_sequence, overhang);
     Greedy::Result res = alg.run();
 
     cerr << res.baits.size() << " baits" << endl;
